@@ -89,7 +89,7 @@ check: format-check lint lint-imports type test ## Run local non-security gates
 
 contract-check: ## Validate the workspace repository contract and README block.
 	UV_CACHE_DIR=$(WORKSPACE_CONTROL_CACHE) uv run --project "$(WORKSPACE_CONTROL_ROOT)" --frozen --group dev workspace-control contract-check \
-		--repo-root "$(CURDIR)" --repo-id repo-agentic-loopings-agentic-rag-prototype
+		--repo-root "$(CURDIR)" --repo-id rag-prototype
 
 pre-commit: sync ## Run all repository hooks
 	PRE_COMMIT_HOME=$(PRE_COMMIT_HOME) $(UV) run --active --no-sync pre-commit run --all-files
