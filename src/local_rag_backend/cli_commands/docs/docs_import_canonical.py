@@ -37,7 +37,7 @@ def _read_payload(payload_json: Path) -> dict[str, Any]:
     "replace_scope_override",
     flag_value=True,
     default=None,
-    help="Delete stale docs in the same scope after importing the snapshot.",
+    help="Delete stale docs in the same scope after import; producer exports must authorize replacement.",
 )
 @click.option(
     "--upsert-only",

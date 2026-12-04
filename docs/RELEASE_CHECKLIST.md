@@ -96,7 +96,9 @@ specific tested producer combination.
 Top-level `completion` is a Tr3v0r producer discriminator, including when its
 `kind` or `schema_version` has been removed. Forward the complete producer
 envelope with `kind="tr3v0r-canonical-rag"` and `schema_version="2"`; incomplete
-exports require upsert-only mode. Generic native documents may retain arbitrary
+exports require upsert-only mode. Recognized producers must declare
+`replace_scope=true` to replace a scope; consumer overrides cannot grant that
+permission. Generic native documents may retain arbitrary
 `metadata.completion` values without acquiring producer semantics.
 
 For the retained code-units v6 boundary, canonical import accepts at most 5,000

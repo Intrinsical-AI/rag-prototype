@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-NO_DOCS_ANSWER = "No documents are indexed to answer your question."
+NO_DOCS_ANSWER = "No indexed documents match your question."
 
 
 class RagService:

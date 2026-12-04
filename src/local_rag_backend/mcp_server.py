@@ -559,7 +559,8 @@ TOOLS: dict[str, Tool] = {
         open_world=True,
     ),
     "rag_import_canonical": Tool(
-        "Import canonical documents through the locked native scope/snapshot mutation flow.",
+        "Import canonical documents through the locked native scope/snapshot mutation flow. "
+        "Producer exports must authorize replacement; an override can restrict them to upsert-only.",
         _ImportArguments,
         tool_import_canonical,
         _schema(

@@ -1,5 +1,5 @@
 schema_version: "1.0.0"
-repo_id: repo-agentic-loopings-agentic-rag-prototype
+repo_id: rag-prototype
 profile: python-service
 summary: Stateful RAG service with sparse, dense, and hybrid retrieval behind CLI, HTTP, and MCP surfaces.
 status: active

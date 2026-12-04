@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import json
 import sys
 import threading
@@ -11,6 +12,7 @@ import pytest
 
 from local_rag_backend.core.errors import WriteLockTimeoutError
 from local_rag_backend.infrastructure.concurrency.locks import write_lock
+from local_rag_backend.infrastructure.concurrency.locks.file_lock import exclusive_file_lock
 from local_rag_backend.infrastructure.concurrency.locks.write_lock import _exclusive_file_lock
 
 
@@ -32,6 +34,48 @@ def test_exclusive_file_lock_fails_closed_when_os_locking_is_unavailable(tmp_pat
     with (
         pytest.raises(RuntimeError, match="Unable to acquire multi-store write lock"),
         _exclusive_file_lock(tmp_path / "write.lock"),
+    ):
+        pass
+
+
+def _windows_lock_modules(monkeypatch, *, busy_attempts: int) -> list[int]:
+    """Simulate a Windows runtime: no fcntl, and msvcrt reports EACCES while the lock is held."""
+    calls: list[int] = []
+
+    def _locking(_fd, mode, _nbytes):
+        calls.append(mode)
+        if mode == 2 and len([m for m in calls if m == 2]) <= busy_attempts:
+            raise PermissionError(errno.EACCES, "Permission denied")
+
+    monkeypatch.setitem(sys.modules, "fcntl", None)
+    monkeypatch.setitem(
+        sys.modules,
+        "msvcrt",
+        SimpleNamespace(LK_LOCK=1, LK_NBLCK=2, LK_UNLCK=0, locking=_locking),
+    )
+    return calls
+
+
+def test_exclusive_file_lock_waits_for_windows_contention(tmp_path, monkeypatch):
+    calls = _windows_lock_modules(monkeypatch, busy_attempts=3)
+
+    with exclusive_file_lock(
+        tmp_path / "write.lock", error_message="lock unavailable", timeout_s=5.0, poll_s=0.001
+    ):
+        pass
+
+    assert calls.count(2) == 4
+    assert calls[-1] == 0
+
+
+def test_exclusive_file_lock_times_out_on_persistent_windows_contention(tmp_path, monkeypatch):
+    _windows_lock_modules(monkeypatch, busy_attempts=10**9)
+
+    with (
+        pytest.raises(WriteLockTimeoutError, match="lock unavailable"),
+        exclusive_file_lock(
+            tmp_path / "write.lock", error_message="lock unavailable", timeout_s=0.05, poll_s=0.001
+        ),
     ):
         pass
 

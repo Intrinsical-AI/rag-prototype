@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from local_rag_backend.core.services.canonical_import_transport import (
+    build_canonical_import_request_input,
     build_canonical_import_request_input_from_raw,
     validate_canonical_import_payload,
 )
@@ -36,6 +37,39 @@ def test_real_producer_envelopes_reach_the_native_import_dto(name: str):
     request = build_canonical_import_request_input_from_raw(raw, source="regression")
     assert request.scope == raw["scope"]
     assert request.documents
+
+
+@pytest.mark.parametrize(
+    "name", ["tr3v0r_canonical_v2.json", "chat_units_v4.json", "repogpt_code_units_v6.json"]
+)
+@pytest.mark.parametrize(
+    ("declared", "override", "expected"),
+    [
+        (False, None, False),
+        (False, False, False),
+        (False, True, None),
+        (True, None, True),
+        (True, False, False),
+        (True, True, True),
+    ],
+)
+def test_producer_replace_scope_can_be_restricted_but_not_expanded(
+    name, declared, override, expected
+):
+    raw = _payload(name)
+    raw["replace_scope"] = declared
+    payload = validate_canonical_import_payload(raw)
+    if expected is None:
+        with pytest.raises(ValueError, match="does not authorize scope replacement"):
+            build_canonical_import_request_input(
+                payload, source="test", replace_scope_override=override
+            )
+    else:
+        request = build_canonical_import_request_input(
+            payload, source="test", replace_scope_override=override
+        )
+        assert request.replace_scope is expected
+    assert payload.replace_scope is declared
 
 
 @pytest.mark.parametrize("kind", [None, "unknown", "code-units", "chat-units"])

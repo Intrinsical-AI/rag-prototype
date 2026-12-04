@@ -109,7 +109,12 @@ class SparseBM25Retriever(RetrieverPort):
         return overlaps
 
     def _rank(self, query_tokens: list[str], top_k: int) -> tuple[list[int], list[float]] | None:
-        """Top-k document indices by (-bm25, -overlap, index), with their float32 scores."""
+        """Top-k matching document indices by (-bm25, -overlap, index), with float32 scores.
+
+        Only documents containing at least one query token are candidates. BM25 scores alone
+        cannot decide this: unmatched documents score 0, which outranks matches whose terms
+        have a negative IDF (for example, terms present in most of the corpus).
+        """
         bm25 = self.bm25
         if bm25 is None:
             return None
@@ -125,10 +130,11 @@ class SparseBM25Retriever(RetrieverPort):
             )
         if doc_scores.size == 0:
             return None
-        k_eff = min(int(top_k), int(doc_scores.size))
+        candidates = np.flatnonzero(overlaps > 0)
         rank_scores = np.nan_to_num(doc_scores, nan=float("-inf"))
-        # lexsort is stable: equal (score, overlap) keys keep ascending index order.
-        top_indices = np.lexsort((-overlaps, -rank_scores))[:k_eff]
+        # lexsort is stable and candidates ascend: equal (score, overlap) keys keep index order.
+        order = np.lexsort((-overlaps[candidates], -rank_scores[candidates]))[: int(top_k)]
+        top_indices = candidates[order]
         return [int(i) for i in top_indices], [float(rank_scores[i]) for i in top_indices]
 
     @staticmethod
