@@ -4,6 +4,7 @@ Shared cross-process exclusive file locking (stdlib-only).
 
 from __future__ import annotations
 
+import errno
 import os
 import time
 from contextlib import contextmanager, suppress
@@ -14,6 +15,10 @@ from local_rag_backend.core.errors import WriteLockTimeoutError
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
+
+# msvcrt.locking reports a region held by another handle as EACCES or EDEADLOCK
+# (an alias of EDEADLK).
+_WINDOWS_CONTENTION_ERRNOS = frozenset({errno.EACCES, errno.EDEADLK})
 
 
 def _try_posix_lock(file_obj: Any, *, non_blocking: bool) -> bool | None:
@@ -46,7 +51,10 @@ def _try_windows_lock(file_obj: Any, *, non_blocking: bool) -> bool | None:  # p
         )
         msvcrt_any.locking(file_obj.fileno(), lock_mode, 1)
         return True
-    except OSError:
+    except OSError as exc:
+        # A held lock is contention to wait out, not an unsupported platform.
+        if non_blocking and exc.errno in _WINDOWS_CONTENTION_ERRNOS:
+            return False
         return None
     except Exception:
         return None
