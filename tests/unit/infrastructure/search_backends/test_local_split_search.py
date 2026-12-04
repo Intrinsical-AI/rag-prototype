@@ -229,7 +229,7 @@ def test_dual_reranks_only_sparse_candidates() -> None:
         vector_repo=DummyVectorRepo(),
     )
     result = retriever.retrieve(
-        RetrievalRequest(query="auth bug", top_k=1, mode="dual", dual_candidate_k=2)
+        RetrievalRequest(query="auth helper", top_k=1, mode="dual", dual_candidate_k=2)
     )
     assert [item.document.id for item in result.items] == ["doc-auth"]
     assert result.mode_used == "dual"
@@ -367,7 +367,7 @@ def test_sparse_supports_membership_filters_for_metadata_sequences() -> None:
 
     result = retriever.retrieve(
         RetrievalRequest(
-            query="sensor",
+            query="sensors",
             top_k=2,
             mode="sparse",
             filters=(
@@ -404,7 +404,7 @@ def test_dual_candidate_floor_uses_top_k_when_dual_candidate_k_is_smaller() -> N
     )
 
     result = retriever.retrieve(
-        RetrievalRequest(query="auth bug", top_k=2, mode="dual", dual_candidate_k=1)
+        RetrievalRequest(query="auth helper", top_k=2, mode="dual", dual_candidate_k=1)
     )
 
     assert [item.document.id for item in result.items] == ["doc-auth", "doc-sql"]

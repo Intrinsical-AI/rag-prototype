@@ -117,7 +117,7 @@ def test_sparse_bm25_retriever_flat_scores_fall_back_to_zero():
 
     repo = DummyDocRepo()
     retriever = DummySparse(documents=["Doc A", "Doc B"], doc_ids=[1, 2], doc_repo=repo)
-    result = retriever.retrieve(RetrievalRequest(query="flat", top_k=2, mode="sparse"))
+    result = retriever.retrieve(RetrievalRequest(query="doc", top_k=2, mode="sparse"))
     assert result.scores == (0.0, 0.0)
 
 
