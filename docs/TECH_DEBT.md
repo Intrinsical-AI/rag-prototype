@@ -91,6 +91,7 @@ Recommended direction:
 Validated points:
 
 - CLI, HTTP and MCP share typed validation and default `replace_scope` to `False`.
+- Recognized producer exports require their own `replace_scope=true` declaration for replacement; consumer overrides can only restrict their permission.
 - Partial producer exports are rejected before writes unless effective upsert-only mode is explicit.
 - Local scope cleanup binds SQL lookup/deletion and vector delta to the existing SQL unit of work. Vector failure rolls SQL back; vector write or SQL commit failure requires an explicit index rebuild.
 - Scope replacement uses a journaled hard-delete intent for stale documents.
@@ -102,7 +103,7 @@ Why this matters:
 
 Recommended direction:
 
-- Keep the shared `replace_scope=true` default stable across transports.
+- Keep the shared `replace_scope=false` default and producer replacement gate stable across transports.
 - Preserve the documented explicit-rebuild recovery path and its fault-injection tests.
 - Revisit broader transaction coordination only if actual operational requirements demand it.
 

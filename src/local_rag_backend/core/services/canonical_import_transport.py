@@ -125,6 +125,16 @@ def resolve_canonical_import_replace_scope(
             "Use explicit upsert-only mode (replace_scope=false or --upsert-only) "
             "to preserve documents absent from this export."
         )
+    if (
+        replace_scope
+        and not payload.replace_scope
+        and producer_fields.get("kind")
+        in (REPOGPT_CODE_UNITS_KIND, "chat-units", "tr3v0r-canonical-rag")
+    ):
+        raise ValueError(
+            "Canonical producer export does not authorize scope replacement. "
+            "Import in upsert-only mode (replace_scope=false or --upsert-only)."
+        )
     return replace_scope
 
 

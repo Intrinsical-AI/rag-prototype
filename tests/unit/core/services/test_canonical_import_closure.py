@@ -23,6 +23,18 @@ def test_generic_import_omission_is_upsert_only():
     )
 
 
+@pytest.mark.parametrize(
+    ("declared", "override", "expected"),
+    [(False, True, True), (True, False, False)],
+)
+def test_generic_replace_scope_overrides_remain_supported(declared, override, expected):
+    raw = {**payload(), "replace_scope": declared}
+    request = build_canonical_import_request_input_from_raw(
+        raw, source="test", replace_scope_override=override
+    )
+    assert request.replace_scope is expected
+
+
 @pytest.mark.parametrize("error_count", ["3", None, True, False, 0.0, -1])
 def test_invalid_error_count_refused_before_request_assembly(error_count):
     raw = {**payload(), "stats": {"error_count": error_count}}

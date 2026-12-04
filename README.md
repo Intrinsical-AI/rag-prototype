@@ -265,6 +265,11 @@ envelope when forwarding exports; native document `metadata.completion` remains
 arbitrary metadata. Marker-free native canonical imports remain
 supported; the former marker-free chat-exports compatibility envelope is removed.
 All CLI, HTTP, and MCP imports use the same validator and replacement gate.
+Recognized producer exports authorize scope replacement only by declaring
+`replace_scope=true` and passing the applicable completeness and failure checks.
+CLI/MCP overrides may restrict them to upsert-only, but requesting replacement
+when the producer has not authorized it is rejected before any writes.
+Marker-free native imports retain their explicit replacement override.
 
 Tr3v0r scope replacement requires `completion.complete=true`, a complete-run
 manifest with its canonical SHA256, accounted parser records, artifact identities
@@ -416,8 +421,9 @@ remains available for deterministic acceptance without downloads.
 
 Version 5.0.0 intentionally rejects earlier RepoGPT v5/chat v3 producer payloads.
 Generic canonical payloads now default to `replace_scope=false` across CLI, HTTP
-and MCP. Set `replace_scope=true` explicitly only for verified complete exports;
-nonzero failure evidence still refuses replacement, including an override.
+and MCP. Set `replace_scope=true` explicitly only for verified complete exports.
+Recognized producer exports must declare replacement themselves; nonzero failure
+evidence still refuses replacement, including an override.
 
 
 

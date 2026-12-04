@@ -87,6 +87,44 @@ async def test_partial_rejected_without_writes_and_explicit_upsert_preserves_abs
     assert not repo.get_tombstoned_external_ids(["absent-doc"])
 
 
+@pytest.mark.parametrize("transport", ["cli", "mcp"])
+def test_upsert_only_producer_rejects_replacement_without_mutating_corpus(
+    transport, in_memory_sqlite, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(settings, "retrieval_mode", "sparse")
+    repo = SqlDocumentStorage(session_factory=in_memory_sqlite)
+    repo.upsert_documents_by_external_id(
+        [repo.UpsertDoc(external_id="absent-doc", content="keep me", scope="repogpt:demo")]
+    )
+    payload = _payload(failed_files=0, replace_scope=False)
+
+    if transport == "cli":
+        path = tmp_path / "upsert-only.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        args = ["docs", "import", "--json", str(path)]
+        result = CliRunner().invoke(cli, [*args, "--replace-scope"])
+        assert result.exit_code == 1
+        assert "does not authorize scope replacement" in result.output
+    else:
+        with pytest.raises(ValueError, match="does not authorize scope replacement"):
+            tool_import_canonical(payload, replace_scope_override=True)
+
+    assert [(doc.external_id, doc.content) for doc in repo.get_all_documents()] == [
+        ("absent-doc", "keep me")
+    ]
+    assert not repo.get_tombstoned_external_ids(["absent-doc"])
+
+    if transport == "cli":
+        result = CliRunner().invoke(cli, args)
+        assert result.exit_code == 0, result.output
+    else:
+        result = tool_import_canonical(payload)
+        assert result["replace_scope"] is False
+
+    assert {doc.external_id for doc in repo.get_all_documents()} == {"absent-doc", "new-doc"}
+    assert not repo.get_tombstoned_external_ids(["absent-doc"])
+
+
 @pytest.mark.parametrize("transport", ["http", "cli", "mcp"])
 @pytest.mark.parametrize("failed_files", [0, 1])
 @pytest.mark.parametrize("upsert_only", [False, True])
